@@ -20,6 +20,8 @@ assert Counter(x["opcode"] for x in program)=={"S":13,"A":9,"H":1}
 assert [x["label"] for x in program if "L21" in (x["positive_or_next"],x["zero"])] == ["L17"]
 assert [x["label"] for x in program] == ids[8:29]+["L21","halt"]
 def build(fuse=True,relay=False):
+    # Reconstruct the edges and rules from the program, independently of
+    # the CSV lists against which the 33-neuron construction is checked.
     edges = {("ENV","in",1,0),("in","c1",1,0),("in","c2",2,0),("in","L0",3,1),
              ("c1","in",1,0),("c1","r1",1,0),("c2","in",1,0),("c2","r2",1,0),
              ("r0","ENV",3,0),("halt","r0",1,0)}
@@ -42,12 +44,16 @@ def build(fuse=True,relay=False):
         rule(a,4,4,dict(S=3,A=4,H=2)[op],1)
         if op=="H":continue
         if fuse and a=="L17":
+            # Only L17 reaches L21. A single firing increments both r2 and
+            # r3 and sends control directly to L18 in the fused construction.
             assert (r,j)==("r2","L21") and (program[21]["register"],program[21]["positive_or_next"])==("3","L18")
             edges.add((a,"r3",1,0))
             j="L18"
         edges.update([(a,r,1,0),(a,j,1,1)])
         if op=="S":edges.update([(a,k,1,1),(r,j,1,0),(r,k,2,0)])
     if relay:
+        # Replace each unit delay with two zero-delay edges and a relay
+        # that forwards the same number of spikes on the following step.
         for i,(a,b,label,d) in enumerate(sorted(edges)):
             if not d:continue
             c="z"+str(i)
@@ -71,6 +77,8 @@ def exercise(fuse=True,relay=False):
     for a,b,h,d in edges:out[a,h].append((b,d))
     peak=[0,0]
     def step(state,due,external=0):
+        # Test every guard on the step-entry state. Only after all rules
+        # have fired do arrivals become part of the next configuration.
         nxt=Counter(state)
         future=[]
         delivery=due[:]
@@ -92,6 +100,8 @@ def exercise(fuse=True,relay=False):
         emitted=nxt.pop("ENV",0)
         return +nxt,future,emitted
     for x in range(1,17):
+        # The two input intervals must initialize r1 and r2 with four
+        # spikes per unit and leave L0 ready to start the program.
         for y in range(1,17):
             stim={0:8,x:1,x+y:2}
             s,d=Counter(),[]
@@ -123,11 +133,14 @@ def exercise(fuse=True,relay=False):
             assert [s[a] for a in ids[:8]]==[4*v for v in vals]
             residue={a:v for a,v in s.items() if a not in ids[:8] and a!=j}
             assert all((a.startswith("L") or a=="halt") and v in (1,3) for a,v in residue.items())
+            # Hold back the successor to isolate the forgetting rules:
+            # no residual instruction spikes should survive one more step.
             s.pop(j)
             clean,d,o=step(s,[])
             assert not d and not o and all(a in ids[:8] for a in clean)
             trials+=1
     for n in range(1,65):
+        # FIN encodes a positive result in the interval between two outputs.
         s,d=Counter(r0=4*n,halt=4),[]
         spikes=[]
         for t in range(1,n+4):

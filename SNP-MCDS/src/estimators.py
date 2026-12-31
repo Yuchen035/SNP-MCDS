@@ -5,6 +5,8 @@ import math
 import numpy as np
 SEED = 20260909
 
+# K-means: keep the previous center for an empty cluster. The score is
+# the distance to the closest center, not the cluster label.
 class KMeansDistance:
     def __init__(self, clusters: int, seed: int) -> None:
         self.clusters = clusters
@@ -30,6 +32,7 @@ class KMeansDistance:
 
 
 def isolation_c(size: int) -> float:
+    # Expected remaining path length when a leaf contains several samples.
     if size <= 1:
         return 0.0
     if size == 2:
@@ -38,6 +41,8 @@ def isolation_c(size: int) -> float:
     return 2 * harmonic - 2 * (size - 1) / size
 
 
+# Isolation Forest: shorter paths imply higher scores. Normalize by the
+# actual subsample size, which can be smaller than the requested size.
 class IsolationForestNumpy:
     def __init__(self, trees: int = 100, sample_size: int = 128, seed: int = SEED) -> None:
         self.trees = trees
@@ -86,6 +91,8 @@ class IsolationForestNumpy:
         return np.power(2.0, -mean_paths / isolation_c(self.sample_size))
 
 
+# LOF compares the density of the training neighbors with the query density.
+# Reachability distances use each neighbor's training k-distance as a floor.
 class LocalOutlierFactorNumpy:
     def __init__(self, neighbors: int = 20) -> None:
         self.neighbors = neighbors
@@ -112,6 +119,8 @@ class LocalOutlierFactorNumpy:
         return self.train_lrd[neighbor_indices].mean(axis=1) / query_lrd
 
 
+# AE: fit the tanh bottleneck and linear decoder with full-batch Adam.
+# Score each record by its mean squared reconstruction error across channels.
 class NumpyAutoencoder:
     def __init__(self, hidden: int = 2, epochs: int = 2500, learning_rate: float = 0.01, seed: int = SEED, dim: int = 4) -> None:
         self.hidden = hidden
@@ -153,6 +162,8 @@ class NumpyAutoencoder:
         return np.mean((x - self.reconstruct(x)) ** 2, axis=1)
 
 
+# PCA + MD: learn the basis and covariance on the training set. The
+# quadratic form below returns the squared Mahalanobis distance.
 class PCAMahalanobis:
     def __init__(self, components: int = 2) -> None:
         self.components = components
@@ -175,6 +186,8 @@ class PCAMahalanobis:
         return np.einsum("ij,jk,ik->i", centered, self.pc_inverse_covariance, centered)
 
 
+# FCM uses fuzzy membership weights to fit the centers, then scores each
+# record by its distance to the closest center, as in the K-means baseline.
 class FuzzyCMeans:
     def __init__(self, clusters: int = 2, fuzziness: float = 2.0, seed: int = SEED) -> None:
         self.clusters = clusters
@@ -204,6 +217,7 @@ class FuzzyCMeans:
 
 
 def project_capped_simplex(values: np.ndarray, cap: float) -> np.ndarray:
+    # Find the common shift that makes the clipped OCSVM weights sum to one.
     lower = float(np.min(values) - cap)
     upper = float(np.max(values))
     for _ in range(80):
@@ -257,6 +271,8 @@ class OneClassSVMRBF:
         return -(self.kernel(values, self.train) @ self.alpha)
 
 
+# kNN averages distances to the k nearest training records. Exclude a
+# record from its own neighborhood only when computing training scores.
 class KNNDistance:
     def __init__(self, neighbors: int = 5) -> None:
         self.neighbors = neighbors
@@ -300,6 +316,8 @@ def forest(m,x):
 
 def models(dim):
     """Only the autoencoder input and output widths depend on the dataset."""
+    # Table 6 settings. The caller fits a fresh set of models per fold;
+    # compare.py handles validation and threshold selection separately.
     return [
         ('Neural autoencoder',NumpyAutoencoder(hidden=2,epochs=2500,learning_rate=.01,seed=SEED,dim=dim)),
         ('PCA + Mahalanobis distance',PCAMahalanobis(components=2)),

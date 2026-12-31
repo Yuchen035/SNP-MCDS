@@ -8,7 +8,6 @@ The Figure 10 model and all eight comparison methods run in Python. The neural m
 
 - [Installation and raw signals](REVIEWER_SETUP.md)
 - [Output files and measurement protocol](RESULTS.md)
-- [中文操作说明](使用说明.md)
 
 Use 64-bit CPython 3.14 and the pinned NumPy version. From the extracted folder, after installing the requirements and placing the raw signals:
 

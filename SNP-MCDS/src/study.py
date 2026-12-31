@@ -1,3 +1,5 @@
+# Sensitivity study: vary one parameter at a time within each dataset fold.
+# The reference run checks both the MISS counts and the warnings in Figure 10.
 from extract import BANDS
 from pathlib import Path
 import sys,json,numpy as np
@@ -21,6 +23,8 @@ def save(p,rows):
     with (dst/p).open('w',encoding='utf-8-sig',newline='') as f:
         w=csv.DictWriter(f,list(rows[0]));w.writeheader();w.writerows(rows)
 def graph(d,Q,K,T):
+    # K delayed paths align the last K intensities (including the current
+    # one). COINCIDENCE contributes one spike if their sum reaches T.
     g=net.Graph('B1-G',d,Q,lag=7)
     for n in ['MISS','COINCIDENCE','OUT']:g.node(n)
     for j in range(1,d+1):g.rule('MISS',j,j,min(2,j),'h')
@@ -33,6 +37,8 @@ def graph(d,Q,K,T):
         if j<T:g.rule('COINCIDENCE',j,j)
         else:g.rule('COINCIDENCE',j,j,1,'x')
     g.connect('COINCIDENCE','OUT','x')
+    # Keep the direct delay fixed: the current intensity still passes through
+    # SHIFT_1 on the cumulative path, regardless of the window length.
     g.connect('MISS','OUT','h',3)
     g.rule('OUT',1,1)
     for j in (2,3):g.rule('OUT',j,j,1,'v')
@@ -48,6 +54,8 @@ def graph(d,Q,K,T):
     return g.finish()
 @lru_cache(None)
 def grm(i,f,bands):
+    # Reuse the file split when changing frequency resolution. Each selected
+    # file contributes five windows, with equal training counts per speed.
     with np.load(m.FEAT/'spectra.npz') as z:
         order={s:j for j,s in enumerate(z['ids'])}
         meta=a.split('USP',i)[-1]
@@ -60,6 +68,8 @@ def grm(i,f,bands):
         x=z['b'+str(bands)][[order[s] for s in tr+meta['test']]].reshape(-1,4,bands)
     return x
 def simulate(q,f,age,Q,K,T):
+    # age is zero at each sequence start. Leave enough empty steps for the
+    # previous sequence to leave the K-record window without clearing memory.
     d=q.shape[1]
     g=graph(d,Q,K,T)
     gap=max(3,K-1)
@@ -71,6 +81,8 @@ def simulate(q,f,age,Q,K,T):
     assert not np.delete(obs,ix,axis=0).any()
     assert all(z['final'][cell]==2*int(code in q[:f,j]) for (j,code),(cell,_) in g.maps.items())
     assert np.array_equal(k,m.membership(q,f)[0])
+    # Independently check the simulated warning. The age mask prevents
+    # np.roll from importing intensities from the preceding sequence.
     h=np.minimum(k,2);acc=sum(np.roll(h,j)*(age>=j) for j in range(K))
     assert np.array_equal(w,(h>=2)|((h==1)&(acc>=T)))
     return k,w
@@ -96,6 +108,8 @@ def run(job):
     if axis in ['K','T']:assert np.array_equal(k,oldk)
     im=ds=='IMS2'
     if im and axis=='fit':
+        # Compare alarms from record 198 onward, but score only the common
+        # labelled subset (99 early records and 148 late records).
         keep=np.arange(f+1,985)>=198
         diff=int((w[keep]!=old[49:]).sum())
         assert mask.sum()==247

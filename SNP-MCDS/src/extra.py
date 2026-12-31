@@ -1,3 +1,5 @@
+# Table A17 compares the graph and a direct check on identical quantized
+# inputs. Table A18 uses a different starting point (normalized features).
 import sys,os,csv,gc,time,statistics,tracemalloc,json
 from pathlib import Path
 import study as b,original_sim,controls
@@ -7,12 +9,15 @@ R=Path(os.environ['SNP_MAIN'])
 r=SimpleNamespace(a=b.a,m=b.m,prepare=b.a.split)
 np=b.np
 def run(rows,f,mode,graph,off=()):
+ # Both implementations return the record trace and the final per-channel
+ # memory. The triple control requires three consecutive nonzero counts.
  if not graph:
   if mode=='triple':return original_sim.oracle(rows,f)
   seen=[set(a) for a in zip(*rows[:f])]
   out=[(0,0,0)]*f
   x=y=0
   for row in rows[f:]:
+   # A row of -1 denotes an empty step. x and y hold the two past intensities.
    k=0 if row[0]==-1 else sum(q not in seen[j] for j,q in enumerate(row))
    h=min(2,k)
    out.append((k,int(k>0),int(h>=2 or h==1 and h+x+y>=3)))
@@ -24,6 +29,7 @@ def run(rows,f,mode,graph,off=()):
   g.arcs['MISS','h']=[(n,0 if n in off else t) for n,t in g.arcs['MISS','h']]
   g.edges=[(a,n,c,0 if a=='MISS' and n in off else t) for a,n,c,t in g.edges]
  rr=b.sim_counts.run(g,rows,f,log=False)
+ # Decode the stored spikes so the two representations can be compared.
  seen=[set() for _ in rows[0]]
  for (j,v),(cell,_) in g.maps.items():
   state=rr['final'][cell]
@@ -45,6 +51,7 @@ for ds,name in b.names.items():
  for mode in ['full','triple']:
   sets=[]
   for f,tr,te,age,s,w in folds:
+   # ix maps real test records to stream positions, skipping boundary gaps.
    ix=np.arange(len(age))+3*(np.cumsum(age==0)-1)
    if mode=='full':
     ix+=1
@@ -59,6 +66,8 @@ for ds,name in b.names.items():
    else:assert np.array_equal(obs[ix,2],r.m.triplet(s>0,age))
    sets.append((rows,f,exp,ix))
   result={}
+  # Round 0 warms up both paths; rounds 1-7 time them in alternating order.
+  # Only round 8 traces allocations, taking the largest peak across folds.
   for j in range(9):
    mem=j==8
    for g in ([0,1] if j%2==0 else [1,0]):
@@ -81,6 +90,8 @@ for ds,name in b.names.items():
   res[name][mode]=result
   if mode=='full':
    dd=[]
+   # Remove delays on the direct path, the three relays, or both. Count
+   # changed scores, changed decisions and warnings outside record slots.
    for off in [('OUT',),('SHIFT_1','SHIFT_2','SHIFT_3'),('OUT','SHIFT_1','SHIFT_2','SHIFT_3')]:
     changes=np.zeros(3,dtype=int)
     for rows,f,exp,ix in sets:

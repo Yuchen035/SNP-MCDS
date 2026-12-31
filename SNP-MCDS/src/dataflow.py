@@ -1,3 +1,5 @@
+# Split each dataset before fitting the common preprocessing pipeline.
+# The cache keys IMS2, USP and UCI14 correspond to IMS, GRM and CMHS.
 import metrics as s, original_network as net
 from types import SimpleNamespace
 from functools import lru_cache
@@ -12,6 +14,8 @@ def episodes(w,f):
                 segments=len(a),warned=int(w.sum()),periods='; '.join(f'{u}-{v}' for u,v in zip(a,b)))
 c=SimpleNamespace(episodes=episodes)
 def grm(i):
+    # Split by file before expanding each file into five windows. This keeps
+    # windows from the same acquisition on the same side of every split.
     feat=s.FEAT
     with np.load(feat/'usp.npz') as z:
         ids=z['ids'];x=z['x'];y=z['labels'].astype(bool)
@@ -19,6 +23,7 @@ def grm(i):
     speed=np.array([int(re.search(r'/(\d+)\s*Hz/',k,re.I)[1]) for k in ids])
     te=groups==i;va=groups==(i+1)%5
     tr=np.zeros_like(te)
+    # From the three remaining groups, sample eight normal files per speed.
     for hz in (10,20,30,40):
         pool=np.flatnonzero(~(te|va|y)&(speed==hz))
         assert len(pool)==30
@@ -32,13 +37,18 @@ def grm(i):
     return b,f,np.arange(len(labels))%5,np.ones_like(labels),labels,5*int(va.sum()),meta
 
 def split(ds,i):
+    # x contains training, validation and test rows in that order. The age,
+    # scoring mask and labels start at the first validation row, not at x[0].
     if ds=='USP':return grm(i)
     if ds=='IMS2':
         with np.load(s.FEAT/'ims.npz') as z:
             x=z['x'];ids=z['ids'].tolist()
         assert x.shape==(984,4) and ids==sorted(set(ids)) and i==0
+        # Records 1-98 train the model; 99-148 calibrate the baselines.
+        # Monitor 149-984 in order, scoring only 149-296 and 837-984.
         rec=np.arange(99,985)
         return x[...,None],98,np.r_[0:50,0:836],((rec>=149)&(rec<=296))|(rec>=837),rec>=837,50,dict(train=ids[:98],test=ids[148:],validation=ids[98:148])
+    # CMHS: hold out a valve state, but use cooler condition for labels.
     tr,xx,y,k,age,val,meta=s.folds(ds,i)
     assert all(not set(meta[u]).intersection(meta[v]) for u,v in [('train','test'),('train','validation'),('test','validation')])
     return np.vstack([tr,xx])[...,None],len(tr),age,k,y,val,meta
@@ -73,6 +83,8 @@ def preprocess(x, f, *, gamma=2.5, Q=5):
     """
     assert x.ndim == 3 and 0 < f <= len(x)
     train = x[:f]
+    # Fit one population mean and SD per channel and component. The maximum
+    # over a single component is just its absolute z-score (IMS and CMHS).
     z = standardize(x, train.mean(axis=0), train.std(axis=0, ddof=0))
     u, q = normalize_and_quantize(z, gamma, Q)
     return u, z, q
@@ -85,6 +97,8 @@ def data(ds,i,size):
     if ds=='IMS2':
         if not size:return np.vstack([x[:f],x[f+v:]]),f,aa[v:],kk[v:],yy[v:]
         F=size
+        # In the IMS training-size study, the longest fit ends at 197.
+        # Start the common evaluation interval at 198 for all fit sizes.
         rec=np.arange(F+1,len(x)+1)
         mask=((rec>=198)&(rec<=296))|(rec>=837) if size else kk
         return x,F,np.arange(len(rec)),mask,rec>=837
