@@ -35,7 +35,7 @@ Run `python -X utf8 reproduce.py all --raw raw --workers 4` after [setup](REVIEW
 | A15 | `cost/extra.json` under delay: rows remove the direct delay, the three cumulative delays or all four. Entries count changed scores, changed warning decisions and off-schedule warnings. For relay substitution see variant relay in `ablation/summary.csv` and `ablation/resources.csv`. |
 | A16 | `network/*_network.csv` and `network/audit.csv`: sum records, OUT_warnings and differences by dataset. Read MISS at input + 2 and the environment at input + 7. |
 | A17(a,b) | `cost/extra.json`, keys full and triple. Each uses 0 for the set implementation and 1 for explicit simulation. Read median (ms) and peak (MiB). See `main/triple.csv` for the alternative criterion's classification results. |
-| A18 | `cost/system.json`, `cost/trials.csv`, `cost/rounds.csv`, `cost/summary.csv`. See `src/benchmark.py` and `src/report.py`. The source hashes for the published v12 measurement match the corresponding files in `src/`. The independent A17 comparison uses a different implementation and timing boundary. |
+| A18 | `cost/system.json`, `cost/trials.csv`, `cost/rounds.csv`, `cost/summary.csv`. See `src/benchmark.py` and `src/report.py`. For the source hashes recorded at measurement time, see the [benchmark source note](../Results/README.md#benchmark-source). The independent A17 comparison uses a different implementation and timing boundary. |
 
 ## Boundary checks
 
