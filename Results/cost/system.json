@@ -1,0 +1,25 @@
+{
+  "system": "Windows-11-10.0.26300-SP0",
+  "cpu": "Intel64 Family 6 Model 198 Stepping 2, GenuineIntel",
+  "python": "3.14.3 (tags/v3.14.3:323c59a, Feb  3 2026, 16:04:56) [MSC v.1944 64 bit (AMD64)]",
+  "numpy": "2.4.4",
+  "threads": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "BLIS_NUM_THREADS": "1",
+    "NUMEXPR_NUM_THREADS": "1"
+  },
+  "started": "2026-12-31 20:31:29",
+  "hashes": {
+    "optimized.py": "6048caa9fb45f213ff0f765c8e5333fa19d89a28d305bb724bacfad25170b46a",
+    "measure.py": "b3322dcf2b137ba84edb01a53b779b359e266d08424ebd9b8e2199ad04f67859",
+    "bench.py": "1101df22fd05bcfdc6605ae3524d2a07e05c8e4f0929990e12302540269dcc7e",
+    "estimators.py": "cb71223f3fb2866dc0f1cac7580e82b1b05811d616f53962bd0cb3237d1cd014",
+    "dataflow.py": "90f129094caa6772ba8fd8eddc56e93eea1ba64246b6547dfb1b57f035801e5c"
+  },
+  "block_size": 32,
+  "rounds": 7,
+  "seed": 20260909,
+  "finished": "2026-12-31 20:59:52"
+}

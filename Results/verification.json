@@ -1,0 +1,82 @@
+{
+  "status": "PASS",
+  "comparisons": [
+    {
+      "file": "ablation/resources.csv",
+      "rows": 16,
+      "float_differences_within_tolerance": 0
+    },
+    {
+      "file": "ablation/summary.csv",
+      "rows": 24,
+      "float_differences_within_tolerance": 0
+    },
+    {
+      "file": "ablation/tests.csv",
+      "rows": 16,
+      "float_differences_within_tolerance": 0
+    },
+    {
+      "file": "ablation/training_codes.csv",
+      "rows": 80,
+      "float_differences_within_tolerance": 0
+    },
+    {
+      "file": "main/folds.csv",
+      "rows": 90,
+      "float_differences_within_tolerance": 0
+    },
+    {
+      "file": "main/IMS_episodes.csv",
+      "rows": 9,
+      "float_differences_within_tolerance": 0
+    },
+    {
+      "file": "main/nine_methods.csv",
+      "rows": 27,
+      "float_differences_within_tolerance": 0
+    },
+    {
+      "file": "main/splits.csv",
+      "rows": 10,
+      "float_differences_within_tolerance": 0
+    },
+    {
+      "file": "main/thresholds.csv",
+      "rows": 80,
+      "float_differences_within_tolerance": 0
+    },
+    {
+      "file": "network/audit.csv",
+      "rows": 25,
+      "float_differences_within_tolerance": 0
+    },
+    {
+      "file": "perturb/channels.csv",
+      "rows": 528,
+      "float_differences_within_tolerance": 0
+    },
+    {
+      "file": "perturb/summary.csv",
+      "rows": 72,
+      "float_differences_within_tolerance": 0
+    },
+    {
+      "file": "sensitivity/experiments.csv",
+      "rows": 271,
+      "float_differences_within_tolerance": 0
+    },
+    {
+      "file": "sensitivity/reference.csv",
+      "rows": 10,
+      "float_differences_within_tolerance": 0
+    },
+    {
+      "file": "sensitivity/summary.csv",
+      "rows": 89,
+      "float_differences_within_tolerance": 0
+    }
+  ],
+  "checked_records": 135136,
+  "benchmark_rows": 810
+}

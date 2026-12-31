@@ -1,0 +1,16 @@
+33 nodes; 92 rules; 91 edges including both interfaces; 336 transitions; peak [2, 6]
+delays Counter({0: 56, 1: 35}) channels Counter({1: 75, 2: 14, 3: 2}) max in [('L0', 10)] forgetting 46
+Trace 323 1 steps 31022 output times [62372, 62373] result 1
+Trace 2159 1 steps 381740 output times [765644, 765646] result 2
+PASS: 256 input pairs, 64 positive FIN cases, instruction tests and two end-to-end traces
+34 nodes; 95 rules; 92 edges including both interfaces; 352 transitions; peak [2, 6]
+delays Counter({0: 56, 1: 36}) channels Counter({1: 76, 2: 14, 3: 2}) max in [('L0', 10)] forgetting 48
+Trace 323 1 steps 31023 output times [62374, 62375] result 1
+Trace 2159 1 steps 381741 output times [765646, 765648] result 2
+PASS: 256 input pairs, 64 positive FIN cases, instruction tests and two end-to-end traces
+68 nodes; 127 rules; 126 edges including both interfaces; 336 transitions; peak [0, 0]
+delays Counter({0: 126}) channels Counter({1: 110, 2: 14, 3: 2}) max in [('L0', 10)] forgetting 46
+Trace 323 1 steps 31022 output times [62372, 62373] result 1
+Trace 2159 1 steps 381740 output times [765644, 765646] result 2
+PASS: 256 input pairs, 64 positive FIN cases, instruction tests and two end-to-end traces
+PASS: each network also checked on 256 input pairs and 64 positive outputs.
